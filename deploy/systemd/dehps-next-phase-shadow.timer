@@ -1,0 +1,9 @@
+[Unit]
+Description=Process verified mainline outcomes for the phase analyst
+
+[Timer]
+OnCalendar=*-*-* *:05/30:00 Asia/Shanghai
+Persistent=true
+
+[Install]
+WantedBy=timers.target
