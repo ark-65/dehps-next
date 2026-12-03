@@ -20,3 +20,5 @@
 - Latest owner scope: mail is the primary interface; do not develop a dashboard.
   Keep existing read-only status APIs. Do not migrate or mutate the legacy mail/update services.
   Reuse only the explicitly authorized recipient/SMTP configuration via a private Next-only file.
+
+- Run standalone Node report builds with `scripts/run-report-build.sh` from their data workspace. Keep dependency links in Next staging; the owned application tree requires regular artifacts.
