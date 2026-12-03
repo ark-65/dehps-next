@@ -32,7 +32,7 @@ def inspect(db, root, guard, *, historical=False):
             result = audit.read(issue + "-result")
             if result is None:
                 model = model or reader.identity(db)
-                result = read_settlement(audit, closed, guard, model)
+                result = read_settlement(audit, closed, guard, model, judgment["choice"], closed["falsified"])
                 audit.put(issue + "-result", result)
             if result["source"] != digest(closed):
                 raise ValueError("Settlement provenance changed")
@@ -42,17 +42,39 @@ def inspect(db, root, guard, *, historical=False):
     print(snapshot, flush=True)
 
 
-def read_settlement(ledger, closed, guard, model):
+def inspect_panel(db, root, guard):
+    panel = Ledger(root.path / "transfer")
+    if not panel.read("result"):
+        raise ValueError("Complete both arms of the independent panel before auditing its settlements")
+    audit = Ledger(root.path / "settlement-reading" / "independent-panel")
+    model = reader.identity(db)
+    checks = []
+    for file in sorted(panel.path.glob("*-settled.json")):
+        closed = panel.read(file.stem)
+        issue = closed["issue"]
+        chosen = panel.read(issue + "-pair")["calls"]["informed"]
+        if chosen["state"] != "VALID" or digest(chosen) != closed["receipt"]:
+            raise ValueError("Missing matching accepted judgment")
+        answer = read_settlement(
+            audit, closed, guard, model, chosen["answer"]["choice"], closed["status"] == "outside"
+        )
+        audit.put(issue + "-result", answer)
+        checks.append(dict(issue=issue, status=closed["status"], checks=answer["checks"], verified=answer["verified"]))
+    audit.put("result", dict(scope="HISTORICAL_SETTLEMENT_READING_ONLY", checks=checks))
+    print(checks, flush=True)
+
+
+def read_settlement(ledger, closed, guard, model, choice, expected_outside):
     issue = closed["issue"]
     allowed = reader.tolerance(closed["metric"])
     error = abs(closed["estimate"] - closed["actual"])
     outside = error > allowed + 1e-10
-    if outside != closed["falsified"]:
+    if outside != expected_outside:
         raise ValueError("Stored tolerance verdict disagrees with its numbers")
     card = dict(
         issue=issue,
         metric=closed["metric"],
-        choice=closed["judgment"]["choice"],
+        choice=choice,
         estimate=closed["estimate"],
         observed=closed["actual"],
         absolute_error=error,

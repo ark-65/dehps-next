@@ -19,6 +19,12 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX)
             if args.mode == "transfer-prepare":
                 prepare(db, root, Guard(db), size=360, offset=720, transfer=True)
+            elif args.mode == "transfer-read-settled":
+                from .phase_settlement_audit import inspect_panel
+
+                guard = Guard(db)
+                guard()
+                inspect_panel(db, root, guard)
             elif args.mode == "transfer-forward":
                 from . import phase_receipt
                 from .phase_calibration_forward import tick

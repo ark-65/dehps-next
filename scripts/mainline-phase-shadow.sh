@@ -8,7 +8,7 @@ module=dehps_next.phase_shadow
 extra=()
 case "$mode" in
     freeze|replay|forward) ;;
-    transfer-prepare|transfer-freeze|transfer-compare|transfer-forward|transfer-diagnose)
+    transfer-prepare|transfer-freeze|transfer-compare|transfer-forward|transfer-diagnose|transfer-read-settled)
         module=dehps_next.phase_grounded
         extra=(-v "$out:/prior:ro" -v "$root/runtime/operations/mainline-phase-feedback-v4:/previous:ro")
         out="$root/runtime/operations/mainline-phase-feedback-v6" ;;
