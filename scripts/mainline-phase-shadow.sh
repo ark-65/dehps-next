@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mode=${1:?freeze, replay or forward required}
+shift
 case "$mode" in freeze|replay|forward) ;; *) exit 2 ;; esac
 source_root="$(cd "$(dirname "$0")/.." && pwd)"
 root=/home/ark/dehps-next
-out="$root/runtime/operations/mainline-phase-shadow-v1"
+out="$root/runtime/operations/mainline-phase-shadow-v3"
 umask 077
 mkdir -p "$out"
 image="$(docker inspect -f '{{.Image}}' dehps-next-p0p1-worker-1)"
@@ -19,4 +20,4 @@ exec docker run --rm --init --pull never --network dehps-next-p0p1 \
     -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 -e PYTHONPATH=/phase-src \
     -v "$source_root/src:/phase-src:ro" -v "$root/runtime/application:/app/runtime/application:ro" \
     -v "$root/runtime/host:/app/runtime/host:ro" -v "$out:/study:rw" \
-    --entrypoint python "$image" -m dehps_next.phase_shadow "$mode" --out /study
+    --entrypoint python "$image" -m dehps_next.phase_shadow "$mode" --out /study "$@"
