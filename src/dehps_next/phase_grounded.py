@@ -17,7 +17,31 @@ def main():
     try:
         with (root.path / (args.mode + ".lock")).open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            if args.mode == "prepare":
+            if args.mode == "transfer-prepare":
+                prepare(db, root, Guard(db), size=360, offset=720, transfer=True)
+            elif args.mode == "transfer-forward":
+                from . import phase_receipt
+                from .phase_calibration_forward import tick
+
+                guard = Guard(db)
+                guard()
+                tick(db, root, guard, interface=phase_receipt, trial="transfer", stream="typed-forward")
+            elif args.mode in ("transfer-freeze", "transfer-compare", "transfer-diagnose"):
+                from .phase_receipt_trial import compare, diagnose, freeze
+
+                if args.mode == "transfer-freeze":
+                    freeze(db, root)
+                else:
+                    guard = Guard(db)
+                    guard()
+                    (compare if args.mode == "transfer-compare" else diagnose)(db, root, guard)
+            elif args.mode in ("read-forward", "read-replay"):
+                from .phase_settlement_audit import inspect
+
+                guard = Guard(db)
+                guard()
+                inspect(db, root, guard, historical=args.mode == "read-replay")
+            elif args.mode == "prepare":
                 prepare(db, root, Guard(db))
             elif args.mode == "calibrated-forward":
                 from .phase_calibration_forward import tick

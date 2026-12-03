@@ -8,7 +8,11 @@ module=dehps_next.phase_shadow
 extra=()
 case "$mode" in
     freeze|replay|forward) ;;
-    ground-calibrated-forward|ground-calibrate|ground-freeze|ground-prepare|ground-diagnose|ground-compare|ground-forward)
+    transfer-prepare|transfer-freeze|transfer-compare|transfer-forward|transfer-diagnose)
+        module=dehps_next.phase_grounded
+        extra=(-v "$out:/prior:ro" -v "$root/runtime/operations/mainline-phase-feedback-v4:/previous:ro")
+        out="$root/runtime/operations/mainline-phase-feedback-v6" ;;
+    ground-read-forward|ground-read-replay|ground-calibrated-forward|ground-calibrate|ground-freeze|ground-prepare|ground-diagnose|ground-compare|ground-forward)
         module=dehps_next.phase_grounded
         mode="${mode#ground-}"
         extra=(-v "$out:/prior:ro")

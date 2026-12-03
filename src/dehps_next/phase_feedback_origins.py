@@ -10,7 +10,7 @@ from .phase_shadow import Ledger
 SIZE, OFFSET, LIMIT = 420, 300, 6
 
 
-def prepare(db, root, guard):
+def prepare(db, root, guard, *, size=SIZE, offset=OFFSET, transfer=False):
     import json
     import torch
     from .model import vectors
@@ -22,8 +22,8 @@ def prepare(db, root, guard):
     if pinned != prior["parent"] or numeric_identity() != pinned["numeric"]:
         raise ValueError("Parent or numerical implementation differs from the frozen v3 replay")
     rows = json.loads(sources.load_artifact(db.settings.runtime, pinned["dataset"]))["rows"]
-    end = len(rows) - OFFSET
-    start = end - SIZE
+    end = len(rows) - offset
+    start = end - size
     root.put(
         "origin-contract",
         dict(
@@ -31,12 +31,18 @@ def prepare(db, root, guard):
             prior_contract=digest(prior),
             first=rows[start]["issue"],
             last=rows[end - 1]["issue"],
-            size=SIZE,
-            offset=OFFSET,
+            size=size,
+            offset=offset,
             old_first=rows[end]["issue"],
-            selection="first six chronological confirmations with a complete five-issue horizon",
+            selection=(
+                "all chronological confirmations with a complete five-issue horizon"
+                if transfer
+                else "first six chronological confirmations with a complete five-issue horizon"
+            ),
             comparison="paired blind and real feedback; same model seed options and choices; alternating order",
-            mechanism_gate="all performed pairs factually valid, at least one comparable same-metric changed estimate in direction of prior residual; report paired errors independently",
+            mechanism_gate="all paired calls valid; at least three scored real feedback pairs and one same-metric residual-aligned change"
+            if transfer
+            else "all performed pairs factually valid, at least one comparable same-metric changed estimate in direction of prior residual; report paired errors independently",
         ),
     )
     ledger = Ledger(root.path / "origins")
@@ -44,7 +50,7 @@ def prepare(db, root, guard):
     times = [timestamp(row["available_at"]) for row in prefix]
     latest = max(times[:start])
     matrix = vectors(prefix)
-    clues = sources.ark_facts(prefix, SIZE)
+    clues = sources.ark_facts(prefix, size)
     torch.set_num_threads(pinned["threads"])
     for i in range(start, end):
         r = rows[i]
@@ -71,4 +77,4 @@ def prepare(db, root, guard):
                 weight_digest=fit["weight_digest"],
             ),
         )
-    print("NEW_ORIGINS_READY", SIZE, flush=True)
+    print("NEW_ORIGINS_READY", size, flush=True)

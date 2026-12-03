@@ -7,20 +7,20 @@ from .phase_feedback_reader import identity
 from .phase_shadow import Ledger
 
 
-def tick(db, root, guard):
-    ledger = Ledger(root.path / "calibration")
+def tick(db, root, guard, *, interface=calibration, trial="calibration", stream="calibrated-forward"):
+    ledger = Ledger(root.path / trial)
     contract = ledger.read("contract")
     model = identity(db)
     if (
         not (ledger.read("result") or {}).get("passed")
         or not contract
-        or any(contract.get(k) != v for k, v in calibration.profile(model).items())
+        or any(contract.get(k) != v for k, v in interface.profile(model).items())
     ):
         raise ValueError("No matching qualified calibration interface")
     series, missing, latest = calibration.forward(db)
     report = []
     for output_contract, rows in series:
-        scope = Ledger(root.path / "calibrated-forward" / (output_contract + "-" + rows[0]["issue"]))
+        scope = Ledger(root.path / stream / (output_contract + "-" + rows[0]["issue"]))
         found = study.stages(rows)
         settled, judgments = [], 0
         for i, stage in enumerate(found):
@@ -35,7 +35,7 @@ def tick(db, root, guard):
                     deadline = calibration.next_target(current)["draw_time"]
                     if calibration.now() < deadline:
                         previous = next((s for s in reversed(settled) if s["targets"][-1] <= issue), None)
-                        result = calibration.judgment(scope, issue, facts, previous, guard, model, deadline)
+                        result = interface.judgment(scope, issue, facts, previous, guard, model, deadline)
                         if result["state"] != "LATE":
                             scope.put(issue + "-judgment", result)
             if result:
@@ -56,5 +56,5 @@ def tick(db, root, guard):
             )
         )
     snapshot = dict(scope="PRE_DRAW_SEALS", missing=missing, latest=latest, series=report)
-    root.put("calibrated-forward-" + digest(snapshot), snapshot)
+    root.put(stream + "-" + digest(snapshot), snapshot)
     print(snapshot, flush=True)
