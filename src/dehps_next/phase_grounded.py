@@ -19,6 +19,18 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX)
             if args.mode == "prepare":
                 prepare(db, root, Guard(db))
+            elif args.mode == "calibrated-forward":
+                from .phase_calibration_forward import tick
+
+                guard = Guard(db)
+                guard()
+                tick(db, root, guard)
+            elif args.mode == "calibrate":
+                from .phase_calibration import validate
+
+                guard = Guard(db)
+                guard()
+                validate(db, root, guard)
             elif args.mode == "freeze":
                 from .phase_feedback_trial import freeze
 
