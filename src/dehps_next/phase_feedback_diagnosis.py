@@ -66,10 +66,15 @@ def diagnose(db, root, guard):
     # This development-only control asks solely for the numerical classification.
     # Both sides of the tolerance come from archived phase evidence; the second
     # forecast is the recorded long baseline, not an accepted Qwen judgment.
-    controls = [(previous["issue"], previous["estimate"], previous["actual"]),
-                (second["issue"], following["estimates"]["long"],
-                 sum(r["max_red"] for r in rows[second["index"]+1:second["index"]+6])/5)]
-    numeric = Ledger(root.path/"diagnosis"/"numeric-reading")
+    controls = [
+        (previous["issue"], previous["estimate"], previous["actual"]),
+        (
+            second["issue"],
+            following["estimates"]["long"],
+            sum(r["max_red"] for r in rows[second["index"] + 1 : second["index"] + 6]) / 5,
+        ),
+    ]
+    numeric = Ledger(root.path / "diagnosis" / "numeric-reading")
     variants = {}
     for issue, forecast, actual in controls:
         for explicit in (False, True):
@@ -78,17 +83,24 @@ def diagnose(db, root, guard):
             task["format"]["required"] = ["outcome"]
             task["messages"][0]["content"] = (
                 "One task: classify the absolute error. If it exceeds the tolerance, return "
-                "outside_tolerance. Otherwise return within_tolerance. Unknown is allowed for missing data. /no_think")
+                "outside_tolerance. Otherwise return within_tolerance. Unknown is allowed for missing data. /no_think"
+            )
             text = f"Forecast: {forecast:.6f}\nObserved: {actual:.6f}\nTolerance: 0.400000"
             if explicit:
-                text += f"\nAbsolute error: {abs(forecast-actual):.6f}"
+                text += f"\nAbsolute error: {abs(forecast - actual):.6f}"
             task["messages"][1]["content"] = text
             key = issue + ("-error" if explicit else "-raw")
             variants[key] = task
-    numeric.put("contract", dict(inputs={k:digest(v) for k,v in variants.items()}, controls=controls,
-                                 scope="OLD_CASE_AND_OBSERVED_LONG_BASELINE_DIAGNOSTIC"))
-    results={}
+    numeric.put(
+        "contract",
+        dict(
+            inputs={k: digest(v) for k, v in variants.items()},
+            controls=controls,
+            scope="OLD_CASE_AND_OBSERVED_LONG_BASELINE_DIAGNOSTIC",
+        ),
+    )
+    results = {}
     for key, task in variants.items():
-        answer=perform(numeric,key,task,md,guard)
-        results[key]=answer.get("answer",answer["state"])
+        answer = perform(numeric, key, task, md, guard)
+        results[key] = answer.get("answer", answer["state"])
     numeric.put("result", results)
