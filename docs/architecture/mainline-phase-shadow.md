@@ -17,3 +17,5 @@ For aggregate comparisons, each covered issue contributes once to both controls.
 ## Report workspaces
 
 For standalone Node reports use `scripts/run-report-build.sh /path/to/build.mjs /path/to/node_modules` with the intended input/output directory as the working directory. The wrapper copies the module and creates its dependency link under Next staging for the duration of the build. The owned application scanner records the relative path of any disallowed link and keeps admission on hold until its next complete sample.
+
+Run `verify-replay` or `verify-forward` to compare the settlement with the exact input and response of the first subsequent call that received it. If the response missed the acknowledgement, a separate local check asks Qwen to identify the old issue and classify its error without disclosing the verdict. Its receipt preserves the original failed acknowledgement.
