@@ -4,4 +4,5 @@ Description=Evaluate mainline phase research from pre-draw seals
 [Service]
 Type=oneshot
 ExecStart=%h/dehps-next/runtime/staging/phase-shadow-release/scripts/mainline-phase-shadow.sh forward
+ExecStart=%h/dehps-next/runtime/staging/phase-feedback-release/scripts/mainline-phase-shadow.sh ground-read-forward
 ExecStart=%h/dehps-next/runtime/staging/phase-shadow-release/scripts/mainline-phase-shadow.sh verify-forward
