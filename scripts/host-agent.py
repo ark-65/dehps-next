@@ -133,11 +133,17 @@ class ImageRetirement:
         return result
 
 
+class OwnedTelemetrySymlink(RuntimeError):
+    def __init__(self, path):
+        self.relative_path = os.path.relpath(path, ROOT)
+        super().__init__(f"Symlink in owned telemetry scope: {self.relative_path}")
+
+
 def size(path, allow_links=False):
     if path.is_symlink():
         if allow_links:
             return path.lstat().st_size
-        raise RuntimeError("Symlink in owned telemetry scope")
+        raise OwnedTelemetrySymlink(path)
     if not path.exists():
         return 0
     total, pending = 0, [path]
@@ -147,7 +153,7 @@ def size(path, allow_links=False):
                 try:
                     if item.is_symlink():
                         if not allow_links:
-                            raise RuntimeError("Symlink in owned telemetry scope")
+                            raise OwnedTelemetrySymlink(item.path)
                         total += item.stat(follow_symlinks=False).st_size
                     elif item.is_dir(follow_symlinks=False):
                         pending.append(item.path)
@@ -172,6 +178,8 @@ class SampleTiming:
             return function(*args, **kwargs)
         except Exception as exc:
             stage["error"] = type(exc).__name__
+            if isinstance(exc, OwnedTelemetrySymlink):
+                stage["relative_path"] = exc.relative_path
             raise
         finally:
             stage.update(
